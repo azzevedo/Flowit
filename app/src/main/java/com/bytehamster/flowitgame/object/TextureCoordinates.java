@@ -20,6 +20,12 @@ public class TextureCoordinates {
                 (float)toX * blockPercentage - padding, (float)toY * blockPercentage - padding);
     }
 
+    public static TextureCoordinates getFromPixels(int fromX, int fromY, int toX, int toY) {
+        float padding = 1f / 2048f;
+        return new TextureCoordinates((float)fromX / 2048f + padding, (float)fromY / 2048f + padding,
+                (float)toX / 2048f - padding, (float)toY / 2048f - padding);
+    }
+
     public float getToY() {
         return toY;
     }

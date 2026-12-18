@@ -29,6 +29,10 @@ public class ExitState extends State {
 
     @Override
     public void entry() {
+        if (!Animation.isEnabled()) {
+            getActivity().finish();
+            return;
+        }
         new Handler().postDelayed(new Runnable() {
             @Override
             public void run() {

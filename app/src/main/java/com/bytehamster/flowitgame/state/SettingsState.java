@@ -21,8 +21,11 @@ public class SettingsState extends State {
 
     private Plane volumeOff;
     private Plane volumeOn;
+    private Plane animationsOff;
+    private Plane animationsOn;
     private Plane tutorialButton;
     private Plane volumeButton;
+    private Plane animationsButton;
     private Plane editorButton;
     private Plane colorsExample;
     private Plane colorsButton;
@@ -49,15 +52,26 @@ public class SettingsState extends State {
 
         float menuEntriesWidth = glRenderer.getWidth() * 0.75f;
         float menuEntriesHeight = menuEntriesWidth / 6;
-        float menuEntriesAvailableSpace = getScreenHeight();
-        float menuEntriesStartY = getScreenHeight() - (menuEntriesAvailableSpace - 4 * menuEntriesHeight) / 2;
+        float totalHeight = 9 * menuEntriesHeight;
+        float availableHeight = getScreenHeight() * 0.92f;
+        if (totalHeight > availableHeight) {
+            float scale = availableHeight / totalHeight;
+            menuEntriesWidth *= scale;
+            menuEntriesHeight *= scale;
+            totalHeight = availableHeight;
+        }
+        float menuEntriesStartY = getScreenHeight() - menuEntriesHeight - (getScreenHeight() - totalHeight) / 2;
 
         TextureCoordinates coordinatesVolume = TextureCoordinates.getFromBlocks(6, 13, 12, 14);
         volumeButton = new Plane(-menuEntriesWidth, menuEntriesStartY, menuEntriesWidth, menuEntriesHeight, coordinatesVolume);
         glRenderer.addDrawable(volumeButton);
 
+        TextureCoordinates coordinatesAnimations = TextureCoordinates.getFromPixels(1536, 1664, 2048, 1750);
+        animationsButton = new Plane(-menuEntriesWidth, volumeButton.getY() - 2 * menuEntriesHeight, menuEntriesWidth, menuEntriesHeight, coordinatesAnimations);
+        glRenderer.addDrawable(animationsButton);
+
         TextureCoordinates coordinatesColors = TextureCoordinates.getFromBlocks(0, 15, 6, 16);
-        colorsButton = new Plane(-menuEntriesWidth, volumeButton.getY() - 2 * menuEntriesHeight, menuEntriesWidth, menuEntriesHeight, coordinatesColors);
+        colorsButton = new Plane(-menuEntriesWidth, animationsButton.getY() - 2 * menuEntriesHeight, menuEntriesWidth, menuEntriesHeight, coordinatesColors);
         glRenderer.addDrawable(colorsButton);
 
         TextureCoordinates coordinatesTutorial = TextureCoordinates.getFromBlocks(6, 12, 12, 13);
@@ -79,6 +93,17 @@ public class SettingsState extends State {
         volumeOff.setY(volumeButton.getY());
         glRenderer.addDrawable(volumeOff);
 
+        animationsOn = ObjectFactory.createSingleBox(12, 14, menuEntriesHeight);
+        animationsOn.setVisible(false);
+        animationsOn.setX(menuEntriesWidth);
+        animationsOn.setY(animationsButton.getY());
+        glRenderer.addDrawable(animationsOn);
+        animationsOff = ObjectFactory.createSingleBox(13, 14, menuEntriesHeight);
+        animationsOff.setVisible(false);
+        animationsOff.setX(menuEntriesWidth);
+        animationsOff.setY(animationsButton.getY());
+        glRenderer.addDrawable(animationsOff);
+
         TextureCoordinates coordinatesColorsExample = TextureCoordinates.getFromBlocks(14, 1, 16, 2);
         colorsExample = new Plane(-menuEntriesWidth/2, menuEntriesStartY, menuEntriesHeight*2, menuEntriesHeight, coordinatesColorsExample);
         colorsExample.setVisible(false);
@@ -99,6 +124,14 @@ public class SettingsState extends State {
         scaleAnimation.setTo(1);
         scaleAnimation.start();
 
+        Plane animationsShown = getPreferences().getBoolean("animationsOn", true) ? animationsOn : animationsOff;
+        animationsShown.setVisible(true);
+        animationsShown.setScale(0);
+        ScaleAnimation animationsScaleAnimation = new ScaleAnimation(animationsShown,
+                Animation.DURATION_LONG, Animation.DURATION_LONG);
+        animationsScaleAnimation.setTo(1);
+        animationsScaleAnimation.start();
+
         colorsExample.setVisible(true);
         colorsExample.setScale(0);
         ScaleAnimation colorsScaleAnimation = new ScaleAnimation(colorsExample,
@@ -107,9 +140,10 @@ public class SettingsState extends State {
         colorsScaleAnimation.start();
 
         AnimationFactory.startMenuAnimationEnter(volumeButton, (int) (2.0f * Animation.DURATION_SHORT));
-        AnimationFactory.startMenuAnimationEnter(colorsButton, (int) (2.5f * Animation.DURATION_SHORT));
-        AnimationFactory.startMenuAnimationEnter(tutorialButton, (int) (3.0f * Animation.DURATION_SHORT));
-        AnimationFactory.startMenuAnimationEnter(editorButton, (int) (3.5f * Animation.DURATION_SHORT));
+        AnimationFactory.startMenuAnimationEnter(animationsButton, (int) (2.5f * Animation.DURATION_SHORT));
+        AnimationFactory.startMenuAnimationEnter(colorsButton, (int) (3.0f * Animation.DURATION_SHORT));
+        AnimationFactory.startMenuAnimationEnter(tutorialButton, (int) (3.5f * Animation.DURATION_SHORT));
+        AnimationFactory.startMenuAnimationEnter(editorButton, (int) (4.0f * Animation.DURATION_SHORT));
     }
 
     @Override
@@ -120,6 +154,13 @@ public class SettingsState extends State {
         scaleAnimation.setTo(0);
         scaleAnimation.setHideAfter(true);
         scaleAnimation.start();
+
+        Plane animationsShown = getPreferences().getBoolean("animationsOn", true) ? animationsOn : animationsOff;
+        ScaleAnimation animationsScaleAnimation = new ScaleAnimation(animationsShown,
+                Animation.DURATION_LONG, 0);
+        animationsScaleAnimation.setTo(0);
+        animationsScaleAnimation.setHideAfter(true);
+        animationsScaleAnimation.start();
 
         ScaleAnimation colorsScaleAnimation = new ScaleAnimation(colorsExample,
                 Animation.DURATION_LONG, 0);
@@ -134,6 +175,7 @@ public class SettingsState extends State {
         }
 
         AnimationFactory.startMenuAnimationOut(volumeButton);
+        AnimationFactory.startMenuAnimationOut(animationsButton);
         AnimationFactory.startMenuAnimationOut(colorsButton);
         AnimationFactory.startMenuAnimationOut(editorButton);
     }
@@ -158,6 +200,13 @@ public class SettingsState extends State {
                 getPreferences().edit().putBoolean("volumeOn", newVolume).apply();
                 volumeOff.setVisible(!newVolume);
                 volumeOn.setVisible(newVolume);
+            } else if (animationsOn.collides(event, getScreenHeight()) || animationsOff.collides(event, getScreenHeight()) || animationsButton.collides(event, getScreenHeight())) {
+                playSound(R.raw.click);
+                boolean newAnimations = ! getPreferences().getBoolean("animationsOn", true);
+                getPreferences().edit().putBoolean("animationsOn", newAnimations).apply();
+                Animation.setEnabled(newAnimations);
+                animationsOff.setVisible(!newAnimations);
+                animationsOn.setVisible(newAnimations);
             } else if (colorsExample.collides(event, getScreenHeight()) || colorsButton.collides(event, getScreenHeight())) {
                 playSound(R.raw.click);
                 int newColorschemeIndex = (getPreferences().getInt("colorschemeIndex", 0) + 1) % numberOfColorschemes;

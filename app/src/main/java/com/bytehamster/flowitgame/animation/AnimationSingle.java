@@ -5,6 +5,7 @@ import com.bytehamster.flowitgame.object.Drawable;
 abstract class AnimationSingle extends Animation {
     private final int duration;
     private boolean hadFirstTick = false;
+    private boolean finished = false;
 
     AnimationSingle(Drawable subject, int duration, int startIn) {
         super(subject, startIn);
@@ -19,6 +20,23 @@ abstract class AnimationSingle extends Animation {
     abstract void tick(double percentage);
     abstract void finalTick();
 
+    @Override
+    public void start() {
+        finished = false;
+        super.start();
+    }
+
+    @Override
+    void finishImmediately() {
+        if (finished) {
+            return;
+        }
+        finished = true;
+        firstTick();
+        finalTick();
+        destroy();
+    }
+
     void firstTick() {
         // To be overridden
     }
@@ -30,6 +48,7 @@ abstract class AnimationSingle extends Animation {
             firstTick();
         }
         if (durationRunning > getDuration()) {
+            finished = true;
             finalTick();
             this.destroy();
             return;

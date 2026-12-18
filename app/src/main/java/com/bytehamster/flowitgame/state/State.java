@@ -8,6 +8,7 @@ import android.view.MotionEvent;
 import com.bytehamster.flowitgame.BuildConfig;
 import com.bytehamster.flowitgame.GLRenderer;
 import com.bytehamster.flowitgame.SoundPool;
+import com.bytehamster.flowitgame.animation.Animation;
 import com.bytehamster.flowitgame.model.Level;
 import com.bytehamster.flowitgame.model.LevelPack;
 
@@ -50,6 +51,7 @@ abstract public class State {
         this.prefs = activity.getSharedPreferences("preferences", Context.MODE_PRIVATE);
 
         renderer.setColorscheme(getPreferences().getInt("colorschemeIndex", 0));
+        Animation.setEnabled(getPreferences().getBoolean("animationsOn", true));
         initialize(renderer);
     }
 

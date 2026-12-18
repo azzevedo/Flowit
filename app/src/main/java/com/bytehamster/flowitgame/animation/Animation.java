@@ -6,6 +6,16 @@ public abstract class Animation {
     public static final int DURATION_LONG = 400;
     public static final int DURATION_SHORT = 200;
 
+    private static boolean enabled = true;
+
+    public static void setEnabled(boolean enabled) {
+        Animation.enabled = enabled;
+    }
+
+    public static boolean isEnabled() {
+        return enabled;
+    }
+
     private final Drawable subject;
     private final int delay;
     private boolean isRunning = false;
@@ -31,9 +41,17 @@ public abstract class Animation {
     }
 
     public void start() {
+        if (!enabled) {
+            finishImmediately();
+            return;
+        }
         isRunning = true;
         timeStarted = System.currentTimeMillis();
         this.shouldBeDeleted = false;
+    }
+
+    void finishImmediately() {
+        destroy();
     }
 
     public final void pause() {
@@ -54,6 +72,11 @@ public abstract class Animation {
 
     public final void tick() {
         if (!isRunning) {
+            return;
+        }
+
+        if (!enabled) {
+            finishImmediately();
             return;
         }
 

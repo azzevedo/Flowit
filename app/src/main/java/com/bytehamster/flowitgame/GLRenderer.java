@@ -1,6 +1,7 @@
 package com.bytehamster.flowitgame;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.opengl.GLSurfaceView.Renderer;
 import android.opengl.GLU;
@@ -109,11 +110,55 @@ public class GLRenderer implements Renderer {
     private void loadTexture(GL10 gl, int position, @DrawableRes int resource) {
         Log.d(TAG, "loadTexture");
         gl.glBindTexture(GL10.GL_TEXTURE_2D, textures[position]);
-        GLUtils.texImage2D(GL10.GL_TEXTURE_2D, 0, BitmapFactory.decodeResource(myContext.getResources(), resource), 0);
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inMutable = true;
+        Bitmap bitmap = BitmapFactory.decodeResource(myContext.getResources(), resource, options);
+        if (bitmap != null && !bitmap.isMutable()) {
+            Bitmap mutable = bitmap.copy(Bitmap.Config.ARGB_8888, true);
+            bitmap.recycle();
+            bitmap = mutable;
+        }
+        recolorPerfectTile(bitmap);
+        if (bitmap != null) {
+            GLUtils.texImage2D(GL10.GL_TEXTURE_2D, 0, bitmap, 0);
+            bitmap.recycle();
+        }
         gl.glTexParameterf(GL10.GL_TEXTURE_2D, GL10.GL_TEXTURE_MIN_FILTER, GL10.GL_LINEAR);
         gl.glTexParameterf(GL10.GL_TEXTURE_2D, GL10.GL_TEXTURE_MAG_FILTER, GL10.GL_LINEAR);
         gl.glTexParameterf(GL10.GL_TEXTURE_2D, GL10.GL_TEXTURE_WRAP_S, GL10.GL_CLAMP_TO_EDGE);
         gl.glTexParameterf(GL10.GL_TEXTURE_2D, GL10.GL_TEXTURE_WRAP_T, GL10.GL_CLAMP_TO_EDGE);
+    }
+
+    /** Recolors the "optimal" level tile (atlas block 6,1) from blue to gold. */
+    private static void recolorPerfectTile(Bitmap bitmap) {
+        if (bitmap == null) {
+            return;
+        }
+        final int x0 = 6 * 128;
+        final int y0 = 1 * 128;
+        final int size = 128;
+        if (bitmap.getWidth() < x0 + size || bitmap.getHeight() < y0 + size) {
+            return;
+        }
+        int[] pixels = new int[size * size];
+        bitmap.getPixels(pixels, 0, size, x0, y0, size, size);
+        for (int i = 0; i < pixels.length; i++) {
+            int pixel = pixels[i];
+            int alpha = pixel >>> 24;
+            if (alpha == 0) {
+                continue;
+            }
+            int r = recolorChannel((pixel >> 16) & 0xff, 72, 246);
+            int g = recolorChannel((pixel >> 8) & 0xff, 141, 202);
+            int b = recolorChannel(pixel & 0xff, 212, 24);
+            pixels[i] = (alpha << 24) | (r << 16) | (g << 8) | b;
+        }
+        bitmap.setPixels(pixels, 0, size, x0, y0, size, size);
+    }
+
+    private static int recolorChannel(int value, int from, int to) {
+        float mapped = to + (value - from) * (255f - to) / (255f - from);
+        return Math.max(0, Math.min(255, Math.round(mapped)));
     }
 
     private static void debugOutput(GL10 gl) {
